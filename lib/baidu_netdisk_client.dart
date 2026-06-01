@@ -318,7 +318,10 @@ class BaiduNetdiskClient {
         filename.endsWith('.jpeg') ||
         filename.endsWith('.png') ||
         filename.endsWith('.webp') ||
-        filename.endsWith('.gif');
+        filename.endsWith('.gif') ||
+        filename.endsWith('.heic') ||
+        filename.endsWith('.heif') ||
+        filename.endsWith('.livp');
   }
 
   static _PhotoDraft _toDraft(Map<String, dynamic> item) {
@@ -331,7 +334,7 @@ class BaiduNetdiskClient {
       date: modified is int
           ? DateTime.fromMillisecondsSinceEpoch(
               modified * 1000,
-            ).toIso8601String().substring(0, 7).replaceFirst('-', '.')
+            ).toIso8601String().substring(0, 10).replaceAll('-', '.')
           : '百度网盘',
       previewUrl: thumbs is Map<String, dynamic>
           ? (thumbs['url3'] ?? thumbs['url2'] ?? thumbs['url1'] ?? '')
