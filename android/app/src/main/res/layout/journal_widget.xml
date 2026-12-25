@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/book" android:orientation="vertical" android:background="#FFFAF2"
+ android:padding="9dp" android:layout_width="match_parent" android:layout_height="match_parent">
+ <ImageView android:id="@+id/photo" android:contentDescription="今日照片" android:scaleType="centerCrop"
+ android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+ <TextView android:id="@+id/caption" android:textColor="#203E1C" android:textSize="14sp" android:textStyle="bold"
+ android:paddingTop="6dp" android:gravity="center" android:maxLines="3" android:text="布丁今日"
+ android:layout_width="match_parent" android:layout_height="wrap_content"/>
+</LinearLayout>

@@ -1,1 +1,5 @@
 #include "Generated.xcconfig"
+
+// Xcode 27 simulator builds require iOS 15+ and a single lipo verification target.
+ARCHS[sdk=iphonesimulator27.*] = arm64
+IPHONEOS_DEPLOYMENT_TARGET[sdk=iphonesimulator27.*] = 15.0

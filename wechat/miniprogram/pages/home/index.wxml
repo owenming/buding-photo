@@ -1,0 +1,45 @@
+<image class="paper" src="/assets/paper.jpg" />
+<view class="sheet" wx:if="{{ready}}">
+  <view class="between">
+    <view class="grow">
+      <view class="heading cut">疯狂的布丁</view>
+      <view class="row"><text class="age hand cut">{{baby && baby !== '布丁' ? baby + (age ? ' · ' + age : '的手账') : age || '一起收藏长大的每一天'}}</text><text class="tag">{{online ? '百度网盘' : demo ? '示例手账' : '仅本机'}}</text></view>
+    </view>
+    <button bindtap="family" aria-label="家人和手账设置"><image class="mascot" src="/assets/pudding.png"/></button>
+  </view>
+  <block wx:if="{{total}}">
+    <view wx:if="{{covers.length}}" class="cover">
+      <swiper class="carousel" current="{{index}}" circular="{{covers.length > 1}}" bindchange="slide">
+        <swiper-item wx:for="{{covers}}" wx:key="id" bindtap="open" data-id="{{item.id}}">
+          <image class="photo" src="{{item.thumb}}" mode="{{item.thumb === '/assets/pudding.png' ? 'aspectFit' : 'aspectFill'}}" data-index="{{index}}" binderror="fallback"/>
+          <view wx:if="{{item.video}}" class="video center"><image class="icon" src="/assets/play.png"/></view>
+        </swiper-item>
+      </swiper>
+      <view class="caption between hand"><text class="cut grow">{{covers[index].title}}</text><text class="date">{{covers[index].date}}</text></view>
+      <image class="tape" src="/assets/tape.png"/>
+      <image class="berry" src="/assets/berry.png"/>
+      <image class="flower" src="/assets/flower.png"/>
+    </view>
+    <view class="center dots" wx:if="{{covers.length > 1}}"><view wx:for="{{covers}}" wx:key="id" wx:for-index="n" class="dot {{index === n ? 'active' : ''}}"/></view>
+    <view class="center tools">
+      <button class="primary" bindtap="play"><view class="play center"><image src="/assets/play.png" class="arrow"/></view>播放回忆</button>
+      <button class="light" bindtap="add"><image class="icon" src="/assets/image-plus.png"/>{{online ? '上传' : '添加'}}</button>
+    </view>
+    <view class="between bar">
+      <button class="section label" bindtap="growth"><image class="marker" src="/assets/marker.png"/>{{memory ? '那年今天' : '成长足迹'}}</button>
+      <button class="row link" bindtap="album">全部 {{total}} 项<image class="arrow" src="/assets/chevron-right.png"/></button>
+    </view>
+    <view class="strip">
+      <view class="mini" wx:for="{{strip}}" wx:key="id" bindtap="open" data-id="{{item.id}}">
+        <image src="{{item.thumb || '/assets/play.png'}}" mode="{{item.thumb ? 'aspectFill' : 'aspectFit'}}" />
+      </view>
+    </view>
+  </block>
+  <view class="empty" wx:else>
+    <image src="/assets/pudding.png"/>
+    <view>{{online ? '两个目录中都没有可显示的照片或视频' : allowed ? '还没有照片，留下第一段回忆吧' : '请检查网盘连接'}}</view>
+    <button wx:if="{{allowed}}" class="primary" bindtap="add">添加照片或视频</button>
+    <button wx:if="{{online || !allowed}}" class="secondary" bindtap="family">网盘设置</button>
+  </view>
+</view>
+<view class="empty" wx:else><image src="/assets/pudding.png"/>正在读取相册…</view>

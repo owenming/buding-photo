@@ -4,6 +4,14 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+    <key>NSCameraUsageDescription</key>
+    <string>扫描家庭相册邀请码或个人网盘授权码。</string>
+	<key>NSFaceIDUsageDescription</key>
+    <string>验证本人身份后打开私人手账。</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>将你选择的照片、视频和成长对比图保存到相册。</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+	<string>将选中的照片和视频导入手账或分享至家庭相册，并读取拍摄日期。</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

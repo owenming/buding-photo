@@ -1,355 +1,227 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'photo.dart';
+import 'family_access.dart';
 
-class BaiduPhoto {
-  const BaiduPhoto({
-    required this.fsId,
-    required this.title,
-    required this.date,
-    required this.previewUrl,
-    required this.originalUrl,
-    required this.note,
-  });
-
-  final int fsId;
-  final String title;
-  final String date;
-  final String previewUrl;
-  final String originalUrl;
-  final String note;
-
-  String displayUrl({required bool highQuality}) {
-    if (highQuality && originalUrl.isNotEmpty) return originalUrl;
-    return previewUrl.isNotEmpty ? previewUrl : originalUrl;
-  }
-}
-
-class BaiduToken {
-  const BaiduToken({
-    required this.accessToken,
-    required this.refreshToken,
-    required this.expireTimeSeconds,
-  });
-
-  final String accessToken;
-  final String refreshToken;
-  final int expireTimeSeconds;
-
-  bool get expiresSoon {
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    return now + 300 >= expireTimeSeconds;
-  }
-}
-
-class _PhotoDraft {
-  const _PhotoDraft({
-    required this.fsId,
-    required this.title,
-    required this.date,
-    required this.previewUrl,
-    required this.note,
-  });
-
-  final int fsId;
-  final String title;
-  final String date;
-  final String previewUrl;
-  final String note;
+class DriveError implements Exception {
+  const DriveError(this.message);
+  final String message;
 }
 
 class BaiduNetdiskClient {
-  const BaiduNetdiskClient({http.Client? httpClient})
-    : _httpClient = httpClient;
+  BaiduNetdiskClient(this.token, {http.Client? client})
+    : family = null,
+      client = client ?? http.Client();
+  BaiduNetdiskClient.family(
+    this.token,
+    FamilyAccess access, {
+    http.Client? client,
+  }) : family = access,
+       client = client ?? http.Client();
+  final FamilyAccess? family;
+  final http.Client client;
+  final _listed = <String, String>{};
 
-  static const appKey = 'IPWAQnPDCPhkqs83NMqIFhtjGtkUzXEg';
-  static const secretKey = 'd2Kxa58GmKzS4q8GIB3dsngZmeszYpd5';
+  bool _familyFolder(String path) {
+    final root = family!.root;
+    if (path == root) return true;
+    if (!path.startsWith('$root/') || !path.endsWith('上传')) return false;
+    return validFamilyName(path.substring(root.length + 1, path.length - 2));
+  }
 
-  static const _initialAccessToken =
-      '121.8e0d21c7799281f77eaffe0544d0fc9f.YGUi_sfqEsJOSqVztQIPhXUNmFOSEoByc0ogOwO.3y1VeA';
-  static const _initialRefreshToken =
-      '122.cc1d376c3421f9983b62716d86ce0a7e.YDs3nA49f24chqfYBXTY4B2xCSCSutIJo5NxMP8.yn6OKw';
-  static const _initialSavedAtMilliseconds = 1780244065370;
-  static const _initialExpiresInSeconds = 2592000;
+  String _fileId(Photo p) {
+    final prefix = family?.prefix ?? 'drive-';
+    if (!p.id.startsWith(prefix) ||
+        !RegExp(r'^[1-9]\d*$').hasMatch(p.id.substring(prefix.length)) ||
+        (family != null && !_listed.containsKey(p.id))) {
+      throw const DriveError('无效的照片');
+    }
+    return p.id.substring(prefix.length);
+  }
 
-  static const _accessTokenKey = 'baidu_access_token';
-  static const _refreshTokenKey = 'baidu_refresh_token';
-  static const _expireTimeKey = 'baidu_expire_time';
-
-  final http.Client? _httpClient;
-
-  Future<List<BaiduPhoto>> listPhotosRecursively({
-    required String directory,
-    int maxDepth = 6,
-    int maxPhotos = 500,
-  }) async {
-    final client = _httpClient ?? http.Client();
-    final shouldClose = _httpClient == null;
-
-    try {
-      final token = await _getValidToken(client);
-      final drafts = <_PhotoDraft>[];
-      await _scanDirectory(
-        client: client,
-        accessToken: token.accessToken,
-        directory: directory,
-        depth: 0,
-        maxDepth: maxDepth,
-        maxPhotos: maxPhotos,
-        photos: drafts,
-        visited: <String>{},
-      );
-      final originalUrls = await _loadOriginalUrls(
-        client: client,
-        accessToken: token.accessToken,
-        fsIds: drafts.map((photo) => photo.fsId).toList(),
-      );
-      return drafts
-          .map(
-            (photo) => BaiduPhoto(
-              fsId: photo.fsId,
-              title: photo.title,
-              date: photo.date,
-              previewUrl: photo.previewUrl,
-              originalUrl: originalUrls[photo.fsId] ?? '',
-              note: photo.note,
-            ),
-          )
-          .toList();
-    } finally {
-      if (shouldClose) client.close();
+  void _checkMeta(Photo p, List<dynamic> list) {
+    if (family == null) return;
+    if (list.length != 1 ||
+        list.single['path'] != _listed[p.id] ||
+        list.single['fs_id'].toString() != _fileId(p)) {
+      throw const DriveError('照片已移出家庭相册，请刷新');
     }
   }
 
-  Future<BaiduToken> _getValidToken(http.Client client) async {
-    final prefs = await SharedPreferences.getInstance();
-    var token = _readStoredToken(prefs) ?? _initialToken;
-    await _storeToken(prefs, token);
-    if (!token.expiresSoon) return token;
+  String token;
 
-    token = await _refreshToken(client, token.refreshToken);
-    await _storeToken(prefs, token);
-    return token;
-  }
-
-  BaiduToken? _readStoredToken(SharedPreferences prefs) {
-    final accessToken = prefs.getString(_accessTokenKey);
-    final refreshToken = prefs.getString(_refreshTokenKey);
-    final expireTime = prefs.getInt(_expireTimeKey);
-    if (accessToken == null ||
-        accessToken.isEmpty ||
-        refreshToken == null ||
-        refreshToken.isEmpty ||
-        expireTime == null) {
-      return null;
-    }
-    return BaiduToken(
-      accessToken: accessToken,
-      refreshToken: refreshToken,
-      expireTimeSeconds: expireTime,
-    );
-  }
-
-  BaiduToken get _initialToken {
-    final savedAtSeconds = _initialSavedAtMilliseconds ~/ 1000;
-    return BaiduToken(
-      accessToken: _initialAccessToken,
-      refreshToken: _initialRefreshToken,
-      expireTimeSeconds: savedAtSeconds + _initialExpiresInSeconds,
-    );
-  }
-
-  Future<void> _storeToken(SharedPreferences prefs, BaiduToken token) async {
-    await prefs.setString(_accessTokenKey, token.accessToken);
-    await prefs.setString(_refreshTokenKey, token.refreshToken);
-    await prefs.setInt(_expireTimeKey, token.expireTimeSeconds);
-  }
-
-  Future<BaiduToken> _refreshToken(
-    http.Client client,
-    String refreshToken,
-  ) async {
-    final uri = Uri.https('openapi.baidu.com', '/oauth/2.0/token', {
-      'grant_type': 'refresh_token',
-      'refresh_token': refreshToken,
-      'client_id': appKey,
-      'client_secret': secretKey,
+  Future<List<dynamic>> _list(String api, Map<String, String> args) async {
+    final uri = Uri.https('pan.baidu.com', '/rest/2.0/xpan/$api', {
+      'access_token': token,
+      ...args,
     });
-    final response = await client.get(uri);
-    final payload = jsonDecode(response.body) as Map<String, dynamic>;
-    if (response.statusCode != 200 || payload['error'] != null) {
-      if (payload['error'] == 'expired_token') {
-        throw const BaiduNetdiskException('百度授权已失效，需要重新授权一次。');
-      }
-      throw BaiduNetdiskException('刷新百度授权失败：${response.body}');
+    final res = await client.get(uri).timeout(const Duration(seconds: 20));
+    final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map;
+    final code = data['errno'] ?? data['error_code'];
+    if (res.statusCode == 401 || [110, 111, -6, 31045].contains(code)) {
+      throw const DriveError('百度授权已失效，请在设置中更新授权');
     }
-
-    final accessToken = payload['access_token'];
-    final nextRefreshToken = payload['refresh_token'];
-    final expiresIn = payload['expires_in'];
-    if (accessToken is! String ||
-        accessToken.isEmpty ||
-        nextRefreshToken is! String ||
-        nextRefreshToken.isEmpty ||
-        expiresIn is! int) {
-      throw BaiduNetdiskException('刷新百度授权失败：${response.body}');
+    if (code == -9) throw const DriveError('找不到这个目录，请在设置中核对路径');
+    if (res.statusCode != 200 ||
+        (code != null && code != 0) ||
+        data['list'] is! List) {
+      throw const DriveError('网盘读取失败，请检查授权和网络');
     }
-
-    final nowSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    return BaiduToken(
-      accessToken: accessToken,
-      refreshToken: nextRefreshToken,
-      expireTimeSeconds: nowSeconds + expiresIn,
-    );
+    return data['list'];
   }
 
-  Future<void> _scanDirectory({
-    required http.Client client,
-    required String accessToken,
-    required String directory,
-    required int depth,
-    required int maxDepth,
-    required int maxPhotos,
-    required List<_PhotoDraft> photos,
-    required Set<String> visited,
-  }) async {
-    if (depth > maxDepth ||
-        photos.length >= maxPhotos ||
-        visited.contains(directory)) {
-      return;
+  Stream<List<Photo>> pages(
+    String root, {
+    Map<String, int>? previous,
+    Map<String, int>? revisions,
+    List<Photo> known = const [],
+  }) async* {
+    if (family != null &&
+        (root != family!.root || previous != null || known.isNotEmpty)) {
+      throw const DriveError('只能浏览家庭相册');
     }
-    visited.add(directory);
-
-    final items = await _listDirectory(client, accessToken, directory);
-    final folders = <String>[];
-
-    for (final item in items) {
-      if (item['isdir'] == 1) {
-        final path = item['path'];
-        if (path is String && path.isNotEmpty) folders.add(path);
+    // Revisit all directory headers. Reuse leaf files only with an unchanged
+    // nonzero revision; descendants may change without a parent mtime bump.
+    final folders = [root];
+    final cached = groupBy(known, (p) => p.folder);
+    final children = <String, List<String>>{};
+    for (final path in previous?.keys ?? const <String>[]) {
+      final cut = path.lastIndexOf('/');
+      if (cut >= 0) {
+        (children[cut == 0 ? '/' : path.substring(0, cut)] ??= []).add(path);
+      }
+    }
+    final visited = <String>{};
+    final ids = <String>{};
+    const size = 500;
+    while (folders.isNotEmpty) {
+      final folder = folders.removeLast();
+      if (!visited.add(folder)) continue;
+      if (folder != root &&
+          revisions?[folder] != null &&
+          revisions![folder]! > 0 &&
+          revisions[folder] == previous?[folder] &&
+          (children[folder] ?? []).isEmpty) {
+        final reused = (cached[folder] ?? [])
+            .where((p) => ids.add(p.id.substring(6)))
+            .toList();
+        if (reused.isNotEmpty) yield reused;
         continue;
       }
-      if (_isImage(item)) {
-        final photo = _toDraft(item);
-        if (photo.previewUrl.isNotEmpty || photo.fsId > 0) photos.add(photo);
-        if (photos.length >= maxPhotos) return;
-      }
-    }
-
-    for (final folder in folders) {
-      await _scanDirectory(
-        client: client,
-        accessToken: accessToken,
-        directory: folder,
-        depth: depth + 1,
-        maxDepth: maxDepth,
-        maxPhotos: maxPhotos,
-        photos: photos,
-        visited: visited,
-      );
-      if (photos.length >= maxPhotos) return;
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> _listDirectory(
-    http.Client client,
-    String accessToken,
-    String directory,
-  ) async {
-    final uri = Uri.https('pan.baidu.com', '/rest/2.0/xpan/file', {
-      'method': 'list',
-      'access_token': accessToken,
-      'dir': directory,
-      'start': '0',
-      'limit': '100',
-      'web': '1',
-    });
-    final response = await client.get(uri);
-    final payload = jsonDecode(response.body) as Map<String, dynamic>;
-    final errno = payload['errno'];
-    if (response.statusCode != 200 || (errno is int && errno != 0)) {
-      throw BaiduNetdiskException('读取百度网盘目录失败：$directory，返回：${response.body}');
-    }
-    final list = payload['list'];
-    if (list is! List) return const [];
-    return list.whereType<Map<String, dynamic>>().toList();
-  }
-
-  Future<Map<int, String>> _loadOriginalUrls({
-    required http.Client client,
-    required String accessToken,
-    required List<int> fsIds,
-  }) async {
-    final result = <int, String>{};
-    final validIds = fsIds.where((id) => id > 0).toList();
-    for (var start = 0; start < validIds.length; start += 50) {
-      final batch = validIds.skip(start).take(50).toList();
-      final uri = Uri.https('pan.baidu.com', '/rest/2.0/xpan/multimedia', {
-        'method': 'filemetas',
-        'access_token': accessToken,
-        'fsids': jsonEncode(batch),
-        'dlink': '1',
-        'thumb': '0',
-        'extra': '0',
-      });
-      final response = await client.get(uri);
-      final payload = jsonDecode(response.body) as Map<String, dynamic>;
-      final errno = payload['errno'];
-      if (response.statusCode != 200 || (errno is int && errno != 0)) {
-        continue;
-      }
-      final list = payload['list'];
-      if (list is! List) continue;
-      for (final item in list.whereType<Map<String, dynamic>>()) {
-        final fsId = item['fs_id'];
-        final dlink = item['dlink'];
-        if (fsId is int && dlink is String && dlink.isNotEmpty) {
-          result[fsId] = dlink;
+      final starts = <String>{};
+      for (int start = 0; ; start += size) {
+        final list = await _list('file', {
+          'method': 'list',
+          'dir': folder,
+          'start': '$start',
+          'limit': '$size',
+          'web': '1',
+        });
+        if (list.isEmpty) break;
+        if (!starts.add(list.first['path'].toString())) {
+          throw const DriveError('列表未完整返回，请稍后重试');
         }
+        final batch = <Photo>[];
+        for (final item in list) {
+          final path = item['path'] as String? ?? '';
+          if (family != null) {
+            if (!path.startsWith('$folder/')) continue;
+            final leaf = path.substring(folder.length + 1);
+            if (leaf.isEmpty ||
+                leaf.contains('/') ||
+                leaf.contains('\\') ||
+                leaf == '.' ||
+                leaf == '..' ||
+                leaf != item['server_filename']) {
+              continue;
+            }
+            if (item['isdir'] == 1 && !_familyFolder(path)) continue;
+          }
+          if (item['isdir'] == 1) {
+            if (path.isNotEmpty) {
+              folders.add(path);
+              revisions?[path] = int.tryParse('${item['server_mtime']}') ?? 0;
+            }
+            continue;
+          }
+          final name =
+              item['server_filename'] as String? ?? path.split('/').last;
+          if (!RegExp(
+            r'\.(jpe?g|png|gif|webp|heic|heif|livp|mp4|mov|m4v|webm|3gp|mkv)$',
+            caseSensitive: false,
+          ).hasMatch(name)) {
+            continue;
+          }
+          final id = item['fs_id']?.toString();
+          if (id == null ||
+              !RegExp(r'^[1-9]\d*$').hasMatch(id) ||
+              !ids.add(id)) {
+            continue;
+          }
+          final thumbs = item['thumbs'];
+          final rev = int.tryParse('${item['server_mtime']}') ?? 0;
+          final taken = int.tryParse('${item['shoot_time']}') ?? 0;
+          final date = taken > 0
+              ? DateTime.fromMillisecondsSinceEpoch(taken * 1000)
+              : filenameDate(name);
+          final key = "${family?.prefix ?? 'drive-'}$id";
+          if (family != null) _listed[key] = path;
+          batch.add(
+            Photo(
+              key,
+              folder == '/' ? '根目录' : folder,
+              date,
+              revision: rev,
+              ext: name.split('.').last.toLowerCase(),
+              digest: (item['md5'] ?? '').toString().toLowerCase(),
+              thumb: thumbs is Map
+                  ? thumbs['url3'] ?? thumbs['url2'] ?? thumbs['url1'] ?? ''
+                  : '',
+            ),
+          );
+        }
+        if (batch.isNotEmpty) yield batch;
+        if (list.length < size) break;
       }
     }
-    return result;
   }
 
-  static bool _isImage(Map<String, dynamic> item) {
-    final filename = (item['server_filename'] ?? '').toString().toLowerCase();
-    return filename.endsWith('.jpg') ||
-        filename.endsWith('.jpeg') ||
-        filename.endsWith('.png') ||
-        filename.endsWith('.webp') ||
-        filename.endsWith('.gif') ||
-        filename.endsWith('.heic') ||
-        filename.endsWith('.heif') ||
-        filename.endsWith('.livp');
+  Future<String> thumbnail(Photo p) async {
+    final list = await _list('multimedia', {
+      'method': 'filemetas',
+      'fsids': '[${_fileId(p)}]',
+      'thumb': '1',
+    });
+    _checkMeta(p, list);
+    if (list.isEmpty) return '';
+    final thumbs = list.first['thumbs'];
+    return thumbs is Map
+        ? thumbs['url3'] ?? thumbs['url2'] ?? thumbs['url1'] ?? ''
+        : '';
   }
 
-  static _PhotoDraft _toDraft(Map<String, dynamic> item) {
-    final thumbs = item['thumbs'];
-    final modified = item['server_mtime'];
-    final fsIdValue = item['fs_id'];
-    return _PhotoDraft(
-      fsId: fsIdValue is int ? fsIdValue : int.tryParse('$fsIdValue') ?? 0,
-      title: (item['server_filename'] ?? '照片').toString(),
-      date: modified is int
-          ? DateTime.fromMillisecondsSinceEpoch(
-              modified * 1000,
-            ).toIso8601String().substring(0, 10).replaceAll('-', '.')
-          : '百度网盘',
-      previewUrl: thumbs is Map<String, dynamic>
-          ? (thumbs['url3'] ?? thumbs['url2'] ?? thumbs['url1'] ?? '')
-                .toString()
-          : '',
-      note: (item['path'] ?? '').toString(),
+  Future<Uri> original(Photo p) async {
+    final id = _fileId(p);
+    final list = await _list('multimedia', {
+      'method': 'filemetas',
+      'fsids': '[$id]',
+      'dlink': '1',
+      'thumb': '0',
+      'extra': '0',
+    });
+    _checkMeta(p, list);
+    if (list.isEmpty || list.first['dlink'] == null) {
+      throw const DriveError('原图暂时不可用');
+    }
+    final link = Uri.parse(list.first['dlink']);
+    if (link.scheme != 'https' || !link.host.endsWith('.baidu.com')) {
+      throw const DriveError('无效的原图链接');
+    }
+    return link.replace(
+      queryParameters: {...link.queryParameters, 'access_token': token},
     );
   }
-}
 
-class BaiduNetdiskException implements Exception {
-  const BaiduNetdiskException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+  void close() => client.close();
 }

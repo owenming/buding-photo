@@ -43,3 +43,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Personal authorization data and locally distributed APKs
+/backend/.data/
+/backend/.env
+/dist/*.apk
+/android/.kotlin/

@@ -1,0 +1,29 @@
+<image class="paper" src="/assets/paper.jpg"/>
+<view class="sheet" wx:if="{{ready}}">
+  <view class="between">
+    <view class="heading">我的相册</view>
+    <button wx:if="{{allowed}}" class="secondary small" bindtap="add"><image class="icon" src="/assets/image-plus.png"/>{{online ? '上传' : '添加'}}</button>
+  </view>
+  <view class="tabs between">
+    <button wx:for="{{filters}}" wx:key="*this" class="tab {{filter === index ? 'selected' : ''}}" bindtap="choose" data-index="{{index}}">
+      <image wx:if="{{filter === index}}" class="marker" src="/assets/marker.png"/><text>{{item}}</text>
+    </button>
+  </view>
+  <view wx:for="{{months}}" wx:key="label">
+    <view class="between bar"><view class="month hand">{{item.label}}</view><text class="sub">{{item.items.length}} 项</text></view>
+    <view class="tiles">
+      <view class="tile" wx:for="{{item.items}}" wx:key="id" wx:for-item="photo" wx:for-index="n" id="tile-{{index}}-{{n}}" bindtap="open" data-id="{{photo.id}}">
+        <image class="picture" wx:if="{{photo.thumb}}" src="{{photo.thumb}}" mode="aspectFill" lazy-load/>
+        <image wx:elif="{{!photo.video}}" class="picture" src="/assets/pudding.png" mode="aspectFit"/>
+        <image class="like icon" wx:if="{{photo.liked}}" src="/assets/heart-on.png"/>
+        <view class="video center" wx:if="{{photo.video}}"><image class="icon" src="/assets/play.png"/></view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{!count}}" class="empty">
+    <image src="/assets/pudding.png"/>
+    <view>{{!allowed ? '请检查网盘连接' : filter === 3 ? '点照片下方的爱心，就能收藏到这里' : '还没有' + (filter === 2 ? '视频' : '照片')}}</view>
+    <button wx:if="{{!allowed || (online && filter === 0)}}" class="primary" bindtap="family">网盘设置</button>
+  </view>
+</view>
+<view class="empty" wx:else><image src="/assets/pudding.png"/>正在读取相册…</view>

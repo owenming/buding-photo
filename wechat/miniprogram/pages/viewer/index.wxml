@@ -1,0 +1,30 @@
+<view class="viewer" wx:if="{{photos.length}}">
+  <view class="between info"><text>{{photos[index].date || '日期未知'}}</text><text>{{position + 1}} / {{total}}</text></view>
+  <swiper class="stage" current="{{index}}" circular="{{photos.length > 1}}" bindchange="slide">
+    <swiper-item wx:for="{{photos}}" wx:for-index="n">
+      <block wx:if="{{n === index}}">
+        <video wx:if="{{item.video && item.src}}" id="movie" src="{{item.src}}" controls object-fit="contain" bindended="next" binderror="failed"/>
+        <image wx:elif="{{item.src || previewSrc}}" src="{{item.src || previewSrc}}" mode="aspectFit" bindtap="preview"
+          data-id="{{item.id}}" data-source="{{item.src || previewSrc}}" binderror="imageError"/>
+        <view wx:else class="loading center">
+          <image wx:if="{{item.thumb && item.video}}" src="{{item.thumb}}" mode="aspectFit"/>
+          <button wx:if="{{failed}}" class="light small" bindtap="retry">重试下载</button>
+          <text wx:else>正在下载原件…</text>
+        </view>
+      </block>
+      <image wx:elif="{{item.thumb}}" src="{{item.thumb}}" mode="aspectFit"/>
+    </swiper-item>
+  </swiper>
+  <view class="info">
+    <view wx:if="{{failed}}" class="error">暂时无法打开文件</view>
+    <view class="between">
+      <text class="cut grow">{{photos[index].title}}{{photos[index].author !== photos[index].title ? ' · ' + photos[index].author : ''}}</text>
+      <button class="retry" wx:if="{{retryOriginal && !playing}}" bindtap="retry">预览中 · 重试原图</button>
+      <button class="remove" bindtap="remove" wx:if="{{removable}}">移除</button>
+    </view>
+    <view class="actions">
+      <button class="light" bindtap="like" disabled="{{saving}}"><image class="icon" src="/assets/heart{{photos[index].liked ? '-on' : ''}}.png"/>{{photos[index].liked ? '已收藏' : '收藏'}}</button>
+      <button class="secondary" bindtap="toggle"><image class="icon" src="/assets/{{playing ? 'pause' : 'play'}}.png"/>{{playing ? '暂停' : '播放回忆'}}</button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,6 @@
+.mascot { width: 124rpx; height: 98rpx; transform: rotate(8deg); }
+.local { background: #fff4cf; }
+.save { margin: 32rpx 0 8rpx; }
+.source { margin-top: 24rpx; }
+.source .sub { margin-top: 6rpx; }
+.expiry { margin-top: 22rpx; }

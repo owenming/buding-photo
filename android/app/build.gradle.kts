@@ -22,6 +22,9 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.kid_photo_player"
+        val preview = providers.gradleProperty("budingPreview").orNull == "true"
+        if (preview) applicationIdSuffix = ".preview"
+        manifestPlaceholders["budingLabel"] = if (preview) "布丁手账·体验版" else "无敌布丁"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

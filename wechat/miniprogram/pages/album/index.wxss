@@ -1,0 +1,11 @@
+.tabs { margin: 34rpx 0 38rpx; }
+.tab { position: relative; font-size: 32rpx; color: #7a7764; flex: 1; padding: 12rpx 0; }
+.tab text { position: relative; }
+.selected { font-weight: 600; color: #284428; }
+.marker { position: absolute; left: 8%; top: 14rpx; width: 84%; height: 53rpx; }
+.month { font-size: 36rpx; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15rpx; }
+.tile { position: relative; border: 7rpx solid white; background: #f0ebda; box-shadow: 0 4rpx 10rpx #472b131c; border-radius: 8rpx; height: 222rpx; }
+.picture { width: 100%; height: 100%; }
+.like { position: absolute; top: 10rpx; right: 10rpx; }
+.video { position: absolute; background: #ffffffdc; border-radius: 50%; width: 56rpx; height: 56rpx; left: calc(50% - 28rpx); top: calc(50% - 28rpx); }

@@ -1,17 +1,55 @@
-# kid_photo_player
+# 无敌布丁 · 成长手账
 
-A new Flutter project.
+Flutter 家庭相册，主平台为 Android 和 iOS。手机未连接网盘且没有导入内容时，首页提示扫码连接。示例手账用于网页预览和界面测试。
 
-## Getting Started
+## V4.1.0 家庭相册
 
-This project is a starting point for a Flutter application.
+入口在「手账设置 → 家庭相册」，也可以点「相册」页右上角的家庭图标。所有成员都可以看照片、播放视频和上传自己选中的内容。手机直接连接百度网盘，日常浏览和上传不需要电脑在线，也不要求家人连同一个 Wi-Fi。
 
-A few resources to get you started if this is your first Flutter project:
+1. **创建人**填写自己的称呼，核对百度开放平台登记的应用名称，点「创建家庭相册」。已用扫码连接个人网盘时会沿用当前账号。若尚未连接或手动令牌没有到期时间，可直接扫 [Mac 网盘授权码](backend/README.md) 创建，不要求个人目录已有照片。要使用空白的家庭专用账号，请先确认扫码授权的是该账号。
+2. **家人**填写称呼，点「加入家庭」，出示加入码。创建人点「邀请家人」，看完授权说明后扫码。家人再点「下一步，扫邀请码」，扫描创建人手机上显示的加密回复码并确认。回复码只适用于这次配对，有效期五分钟。请当面互扫，不要转发个人网盘授权码。
+3. **分享**时点「分享照片和视频」，在系统相册选择文件并确认。只上传选中的文件，保留文件里的拍摄信息，可能包括位置。请在上传期间保持页面打开。家人下拉或点刷新即可看新内容，可按上传者筛选、播放和保存。称呼相同的家人共用一个上传目录。
+4. **网盘位置**为「我的应用数据 / 百度应用名称 / 布丁家庭相册 / 妈妈上传」等。接口路径为 `/apps/<百度应用名称>/布丁家庭相册`。应用名称必须和百度登记的产品名称一致，账号和应用需要有上传权限。可参考[百度的上传目录说明](https://help.baidu.com/question?class=0&id=1002125&prod_id=257)和[分片及大小限制](https://help.baidu.com/question?class=800&id=1002121&prod_id=257)。单个文件最多 4 GB。家庭入口只列出相册根目录及「称呼上传」一级子目录里的媒体，已有媒体也会显示。不要在其中放私人文件。
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+**隐私与退出**　目录限制由 APP 执行。配对会将创建人的百度访问令牌加密传给家人的手机，接收后存入系统安全存储。拿到令牌的人可能在 APP 外访问其他目录。请只邀请信任的家人，优先使用专门存家庭照片的网盘账号。令牌过期后，创建人需更新授权，家人重新配对。右上角菜单可退出本机家庭相册，网盘原件、已保存的副本和其他设备的授权仍保留。缓存可在资料管理中清理。当前不支持单独撤销一台设备，如要停止所有设备访问，请在百度撤销此应用授权。
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 手账使用指南
+
+首页右上角进入「手账设置」。首次使用可扫码连接百度网盘，也可以导入本机照片和视频。宝宝生日可稍后设置。首页每天轮换封面，左右滑动翻页，点布丁会有小互动。照片优先读 EXIF 日期，网盘优先用拍摄时间，也可识别文件名中的日期。日期未知的项目保留在相册。
+
+- **相册** 长按相册或点右上角数量菜单可置顶、换封面、排序或播放。标题左侧可选择多本混播。搜索可匹配路径、日期和备注。
+- **成长** 可按日历看当天的照片，在「那年今天」查看往年相同日期或前后七天内最近的记录。在「大事件」记录日期、文字和多张照片。在「对比」选择两张照片并排查看，或拖动分隔线，结果可存为一张图。
+- **详情** 左右翻页，点击缩略图跳转，双击或双指放大自动取高清，轻点切换全屏，下滑返回。更多菜单可写备注、保存原图或视频、锁定播放，长按解锁。实况可点「播放实况」或长按播放，导出到相册保存静帧。
+- **播放** 手账、沉浸、电影、回忆四种模式，支持顺序或随机、1 至 60 秒间隔、三种转场、30 或 60 分钟停止。视频播完后切换，退到后台暂停。首页「成长足迹」旁的历史按钮可继续上次的播放列表。高清预加载默认关闭，开启后也会使用移动网络。
+- **个性化** 选择五种主题，生日当天可自动换主题。桌面展示默认关闭，在设置选好内容后再通过系统添加「布丁今日」。预先准备八天的内容，每周打开手账一次即可更新。开启应用锁会清空小组件内容，系统可能延迟刷新。应用锁使用系统身份验证，不对本地媒体和导出的文件单独加密。
+- **资料管理** 本机导入按内容去重，网盘重复项只有在存在相同摘要时才会列出。默认缓存上限 512 MB，近期下载有五分钟保护期。手动清理保留导入原件。JSON 备份包括收藏、备注、事件、生日与相册设置，不含媒体和密钥。恢复会合并记录，相同字段以备份为准。请另存原件并保管好明文备份。
+- **百度网盘** 见[本机授权和扫码指南](backend/README.md)。手机直接读取所选目录及子目录。首页点击「百度网盘」按照片、视频、实况筛选，右上角可更换目录，下拉刷新或在设置中重新扫描。手账记录保存在本机，不进行家庭同步。
+
+## 媒体和平台限制
+
+手机可导入普通照片、系统支持解码的视频、LIVP 或静态照片与 MOV 配对文件。iPhone 另提供原生实况选择器。LIVP 支持以 ZIP 存储或 Deflate 压缩的 JPG、HEIC、HEIF、PNG 静帧和 MOV 或 MP4 短片，文件及单项上限 128 MiB。云端视频需要下载到缓存后播放，建议在 Wi-Fi 下浏览。编解码、权限和小组件更新以设备实际支持为准。
+
+iOS 实机安装需在 Xcode 为 Runner 和 JournalWidget 配置签名和相同的 App Group。若更改当前示例组名，请同步修改两端 Swift 文件与共享授权文件。不要在生产环境使用示例应用标识。
+
+## 本地开发
+
+使用 Flutter 3.44 和 Dart 3.12 验证。示例和测试不依赖私人网盘。
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+node --test backend/server.test.mjs
+flutter run
+flutter build apk --release --target-platform android-arm64 --split-per-abi
+ORG_GRADLE_PROJECT_budingPreview=true flutter build apk --release
+flutter build ios --simulator --debug
+```
+
+设置 `ORG_GRADLE_PROJECT_budingPreview=true` 的命令生成独立的「布丁手账·体验版」，包名追加 `.preview`，可与旧版并存，不读取旧应用的私有数据。正式包与体验包的本机授权互相独立。
+
+Android 的 release 构建沿用项目原有开发签名，仅供本机测试。正式分发前请配置发布签名，替换私人示例照片、图标及应用标识。不要将授权文件、API 密钥或 APK 提交进仓库。
+
+## 素材
+
+手账装饰与样图采用内置图像生成工具制作。字体取自 [霞鹜文楷](https://github.com/lxgw/LxgwWenKai) Medium，按 GB2312 与拉丁字符子集化并改名 BudingJournal，见 [OFL](assets/fonts/OFL.txt)。图标采用 Flutter Material Icons。

@@ -1,6 +1,7 @@
+import {scanner, authorized} from './scan.mjs';
 import http from 'node:http';
-import {exec} from 'node:child_process';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {randomBytes} from 'node:crypto';
+import {mkdir, readFile, writeFile, rename, rm} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 
@@ -10,22 +11,34 @@ const maxPhotos = Number(process.env.MAX_PHOTOS || 500);
 
 const config = {
   port,
-  appId: '123535595',
-  appKey: 'IPWAQnPDCPhkqs83NMqIFhtjGtkUzXEg',
-  secretKey: 'd2Kxa58GmKzS4q8GIB3dsngZmeszYpd5',
-  signKey: '80z%fnJ9~*bSuMcyEKPkc~tsEgXY1zw^',
+  appKey: process.env.BAIDU_APP_KEY,
+  secretKey: process.env.BAIDU_SECRET_KEY,
   redirectUri:
     process.env.BAIDU_REDIRECT_URI ||
     `http://127.0.0.1:${port}/auth/callback`,
 };
 
+if (!config.appKey || !config.secretKey) {
+  throw new Error('请先设置 BAIDU_APP_KEY 和 BAIDU_SECRET_KEY');
+}
+
+if (!process.env.DRIVE_KEY || process.env.DRIVE_KEY.length < 32) throw new Error('请先配置 DRIVE_KEY');
 const dataDir = path.join(process.cwd(), '.data');
-const tokenFile = path.join(dataDir, 'baidu-token.json');
+// The legacy token may have been committed. Never import it into V4.
+const tokenFile = path.join(dataDir, 'v4-baidu-token.json');
+
+const renderScan = await scanner(dataDir, port);
+const states = new Map();
+let renewing;
+async function mobileAccess() {
+  if (!renewing) renewing = getValidToken().finally(() => {renewing = null;});
+  return renewing;
+}
 
 function json(res, status, payload) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
   });
@@ -33,15 +46,20 @@ function json(res, status, payload) {
 }
 
 function html(res, status, body) {
-  res.writeHead(status, {'Content-Type': 'text/html; charset=utf-8'});
+  res.writeHead(status, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'});
   res.end(body);
 }
 
+
 function authUrl() {
+  const pendingState = randomBytes(32).toString('hex');
+  for(const [key,until] of states) if(until<Date.now()) states.delete(key);
+  states.set(pendingState,Date.now()+600000);
   const url = new URL('https://openapi.baidu.com/oauth/2.0/authorize');
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('client_id', config.appKey);
   url.searchParams.set('redirect_uri', config.redirectUri);
+  url.searchParams.set('state', pendingState);
   url.searchParams.set('scope', 'basic,netdisk');
   url.searchParams.set('display', 'mobile');
   return url.toString();
@@ -53,8 +71,15 @@ async function readToken() {
 }
 
 async function saveToken(token) {
-  await mkdir(dataDir, {recursive: true});
-  await writeFile(tokenFile, JSON.stringify(token, null, 2), 'utf8');
+  if (!token.access_token || !(Number(token.expires_in) > 0)) throw new Error('Missing authorization');
+  await mkdir(dataDir, {recursive: true, mode: 0o700});
+  const temp = tokenFile + '.' + randomBytes(12).toString('hex') + '.tmp';
+  try {
+    await writeFile(temp, JSON.stringify(token), {flag: 'wx', mode: 0o600});
+    await rename(temp, tokenFile);
+  } finally {
+    await rm(temp, {force: true});
+  }
 }
 
 async function exchangeCode(code) {
@@ -65,7 +90,7 @@ async function exchangeCode(code) {
   url.searchParams.set('client_secret', config.secretKey);
   url.searchParams.set('redirect_uri', config.redirectUri);
 
-  const response = await fetch(url);
+  const response = await fetch(url,{signal:AbortSignal.timeout(18000)});
   const payload = await response.json();
   if (!response.ok || payload.error) throw new Error(JSON.stringify(payload));
 
@@ -93,7 +118,7 @@ async function refreshToken(token) {
   url.searchParams.set('client_id', config.appKey);
   url.searchParams.set('client_secret', config.secretKey);
 
-  const response = await fetch(url);
+  const response = await fetch(url,{signal:AbortSignal.timeout(18000)});
   const payload = await response.json();
   if (!response.ok || payload.error) throw new Error(JSON.stringify(payload));
 
@@ -142,7 +167,7 @@ async function listDirectory(token, directory, start = 0, limit = 100) {
   url.searchParams.set('limit', String(limit));
   url.searchParams.set('web', '1');
 
-  const response = await fetch(url);
+  const response = await fetch(url,{signal:AbortSignal.timeout(18000)});
   const payload = await response.json();
   if (!response.ok || (payload.errno && payload.errno !== 0)) {
     if (payload.errno === -9) {
@@ -189,7 +214,21 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'OPTIONS') return json(res, 204, {});
 
-    const url = new URL(req.url, `http://${req.headers.host}`);
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if(url.pathname==='/local/scan')return await renderScan(req,res,mobileAccess);
+    const admin = authorized(req,process.env.DRIVE_KEY);
+    if(url.pathname.startsWith('/v4/')) {
+      if(!admin || req.method!=='POST') return json(res,401,{error:'DENIED'});
+      if(!config.appKey || !config.secretKey) return json(res,503,{error:'NOT_CONFIGURED'});
+      if(url.pathname==='/v4/login') return json(res,200,{url:authUrl()});
+      if(url.pathname==='/v4/access'){
+        const token=await mobileAccess();
+        return json(res,200,{access_token:token.access_token,expires_at:token.saved_at+Number(token.expires_in)*1000});
+      }
+      return json(res,404,{error:'NOT_FOUND'});
+    }
+    // Reverse proxies should expose only /v4/ and the exact callback path.
+    if (url.pathname !== '/auth/callback' && !admin) return json(res,401,{error:'DENIED'});
 
     if (url.pathname === '/health') {
       const token = await readToken();
@@ -205,15 +244,21 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/auth/start') {
+      if (!config.appKey || !config.secretKey) return json(res,503,{error:'NOT_CONFIGURED'});
       res.writeHead(302, {Location: authUrl()});
       return res.end();
     }
 
     if (url.pathname === '/auth/callback') {
       const code = url.searchParams.get('code');
+      const state = url.searchParams.get('state');
+      if (!state || !(states.get(state) > Date.now())) {
+        return html(res, 400, '<h1>Authorization expired. Please start again.</h1>');
+      }
+      states.delete(state);
       if (!code) return html(res, 400, '<h1>Authorization failed</h1><p>No code received.</p>');
       await exchangeCode(code);
-      return html(res, 200, '<h1>Authorization succeeded</h1><p>You can return to the photo app.</p>');
+      return html(res, 200, '<h1>授权完成</h1><p>请打开本机的「网盘扫码.html」，用布丁手账扫描授权码。</p>');
     }
 
     if (url.pathname === '/photos') {
@@ -231,14 +276,13 @@ const server = http.createServer(async (req, res) => {
         authUrl: `http://127.0.0.1:${config.port}/auth/start`,
       });
     }
-    return json(res, 500, {error: String(error.message || error)});
+    return json(res, 500, {error: 'BAIDU_REQUEST_FAILED'});
   }
 });
 
-server.listen(config.port, '0.0.0.0', () => {
+server.listen(config.port, '127.0.0.1', () => {
   console.log(`Kid photo backend: http://127.0.0.1:${config.port}`);
-  console.log(`Authorize once: http://127.0.0.1:${config.port}/auth/start`);
-  readToken().then((token) => {
-    if (!token?.access_token) exec(`start "" "http://127.0.0.1:${config.port}/auth/start"`);
-  });
+
+  console.log('Baidu login:', config.appKey && config.secretKey ? 'configured' : 'not configured');
+
 });

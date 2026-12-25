@@ -1,0 +1,22 @@
+{
+  "name": "buding-wechat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && node --import tsx --test tests/*.test.mjs",
+    "assets": "node scripts/assets.mjs",
+    "templates": "node scripts/templates.mjs",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "devDependencies": {
+    "@noble/hashes": "^1.8.0",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.96.0",
+    "miniprogram-api-typings": "^5.3.2",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

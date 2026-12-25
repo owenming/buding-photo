@@ -1,0 +1,27 @@
+{
+  "pages": [
+    "pages/home/index", "pages/album/index", "pages/growth/index",
+    "pages/family/index", "pages/viewer/index", "pages/compose/index"
+  ],
+  "window": {
+    "backgroundColor": "#fffaf0",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#fffaf0",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "无敌布丁"
+  },
+  "tabBar": {
+    "color": "#79796a",
+    "selectedColor": "#416b34",
+    "backgroundColor": "#fffcf5",
+    "borderStyle": "white",
+    "list": [
+      {"pagePath":"pages/home/index","text":"手账","iconPath":"assets/book-heart.png","selectedIconPath":"assets/book-heart-on.png"},
+      {"pagePath":"pages/album/index","text":"相册","iconPath":"assets/images.png","selectedIconPath":"assets/images-on.png"},
+      {"pagePath":"pages/growth/index","text":"成长","iconPath":"assets/sprout.png","selectedIconPath":"assets/sprout-on.png"},
+      {"pagePath":"pages/family/index","text":"家人","iconPath":"assets/users-round.png","selectedIconPath":"assets/users-round-on.png"}
+    ]
+  },
+  "networkTimeout": {"request":30000,"uploadFile":120000,"downloadFile":120000},
+  "sitemapLocation":"sitemap.json"
+}

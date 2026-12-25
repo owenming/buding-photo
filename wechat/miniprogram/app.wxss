@@ -1,0 +1,39 @@
+@import "./assets/journal.wxss";
+page { background: #fffaf0; color: #284428; font-size: 28rpx; line-height: 1.55; }
+view, button, input, textarea, image { box-sizing: border-box; }
+image { display: block; }
+button { padding: 0; margin: 0; color: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; background: transparent; border-radius: 0; }
+button::after { border: 0; }
+button[disabled] { opacity: .5; }
+.paper { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
+.sheet { padding: 25rpx 38rpx calc(52rpx + env(safe-area-inset-bottom)); }
+.row, .between, .center, .primary, .secondary, .light { display: flex; align-items: center; }
+.between { justify-content: space-between; gap: 16rpx; }
+.center, .primary, .secondary, .light { justify-content: center; }
+.row { gap: 14rpx; }
+.grow { flex: 1; min-width: 0; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hand, .heading, .section, .primary { font-family: Journal, "Kaiti SC", serif; font-weight: 600; }
+.heading { font-size: 60rpx; letter-spacing: 3rpx; line-height: 1.3; margin-bottom: 10rpx; }
+.section { font-size: 40rpx; line-height: 1.4; }
+.sub { font-size: 25rpx; color: #787564; }
+.bar { margin: 40rpx 0 22rpx; }
+.icon { width: 39rpx; height: 39rpx; flex: none; }
+.arrow { width: 32rpx; height: 32rpx; }
+.primary, .secondary, .light { border-radius: 44rpx; gap: 12rpx; min-height: 82rpx; padding: 0 32rpx; font-size: 30rpx; }
+.primary { color: white; background: #467336; box-shadow: 0 5rpx 0 #315627; font-size: 34rpx; }
+.secondary { color: #345129; background: #e8efd9; font-weight: 500; }
+.light { color: #416b34; background: #fffef7; border: 2rpx solid #dedcc8; }
+.small { font-size: 27rpx; min-height: 67rpx; padding: 0 22rpx; }
+.card { border-radius: 26rpx; background: #fffef9; border: 2rpx solid #ede6d5; box-shadow: 0 6rpx 16rpx #5d452110; padding: 30rpx; margin: 20rpx 0; overflow-wrap: anywhere; }
+.link { color: #416b34; padding: 12rpx 0; font-size: 27rpx; }
+.danger { color: #b24838; }
+.empty { text-align: center; padding: 85rpx 15rpx; color: #716c59; }
+.empty image { width: 170rpx; height: 135rpx; margin: 0 auto 28rpx; }
+.empty button { margin: 32rpx auto 0; width: fit-content; }
+.field { border-bottom: 2rpx dashed #e4ddc9; min-height: 94rpx; gap: 20rpx; }
+.field input, .field picker { flex: 1; text-align: right; }
+.field input { height: 80rpx; min-width: 0; }
+.actions { display: flex; gap: 20rpx; margin-top: 32rpx; }
+.actions button { flex: 1; }
+.note { margin: 30rpx 0; font-size: 25rpx; line-height: 1.8; color: #7b725e; }

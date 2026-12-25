@@ -1,0 +1,6 @@
+textarea { width: 100%; padding: 16rpx 0; height: 340rpx; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10rpx; margin-bottom: 24rpx; }
+.preview { position: relative; }
+.preview image { width: 100%; height: 185rpx; border-radius: 10rpx; }
+.preview text { position: absolute; bottom: 0; left: 0; font-size: 22rpx; padding: 2rpx 12rpx; color: white; background: #0007; }
+.field picker { min-width: 0; }

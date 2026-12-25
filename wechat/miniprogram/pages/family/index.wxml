@@ -1,0 +1,42 @@
+<image class="paper" src="/assets/paper.jpg"/>
+<view class="sheet" wx:if="{{ready}}">
+  <view class="between"><view class="heading">家庭相册</view><image class="mascot" src="/assets/pudding.png"/></view>
+  <view class="card local">
+    <view class="section">{{online ? '已直连百度网盘' : '连接百度网盘'}}</view>
+    <block wx:if="{{online}}">
+      <view class="source">
+        <view class="between"><text>家庭相册</text><text>{{familyCount}} 项</text></view>
+        <view class="sub">{{familyRoot}}</view>
+      </view>
+      <view class="source">
+        <view class="between"><text>个人目录（只读）</text><text class="{{personalMissing ? 'danger' : ''}}">{{personalMissing ? '未找到目录' : personalCount + ' 项'}}</text></view>
+        <view class="sub">{{personalRoot}}</view>
+      </view>
+      <view class="sub expiry">授权至 {{expires}} · {{remembered ? '此设备已加密保存授权' : '仅本次有效，重启后需扫码'}}</view>
+      <view class="actions">
+        <button class="light small" bindtap="refreshAlbums" disabled="{{busy}}" loading="{{busy}}">刷新相册</button>
+        <button class="light small danger" bindtap="leave" disabled="{{busy}}">断开网盘</button>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="note">在 Mac 上双击「打开网盘扫码.command」，用下方按钮扫描授权码。授权码可能允许访问其他文件，仅限可信设备使用，请勿转发。</view>
+      <view class="field between"><text>我的称呼</text><input value="{{name}}" maxlength="12" bindinput="name" placeholder="默认用「我」" disabled="{{busy}}"/></view>
+      <button class="primary save" bindtap="scan" disabled="{{busy}}" loading="{{busy}}">扫码连接网盘</button>
+    </block>
+    <view class="note">自动合并家庭相册和「宝宝照片」中的照片与视频。新文件只上传到家庭相册。</view>
+  </view>
+  <view wx:if="{{demo}}" class="card">
+    <view class="section">示例手账</view>
+    <view class="note">也可以仅使用本机手账。开始记录后会隐藏示例，不会自动上传任何内容。</view>
+    <button class="secondary" bindtap="begin">开始本机手账</button>
+  </view>
+  <view wx:elif="{{allowed}}" class="card">
+    <view class="section">{{online ? '网盘手账设置' : '本机手账设置'}}</view>
+    <view class="field between"><text>宝宝昵称</text><input value="{{baby}}" bindinput="baby" maxlength="12"/></view>
+    <view class="field between"><text>宝宝生日</text><picker mode="date" value="{{birthday || end}}" end="{{end}}" bindchange="birthday">{{birthday || '暂未设置'}}</picker></view>
+    <view wx:if="{{online}}" class="field between"><text>我的称呼</text><input value="{{name}}" bindinput="name" maxlength="12"/></view>
+    <view class="note">设置、收藏和成长记录仅保存在本机。</view>
+    <button class="secondary" disabled="{{busy}}" bindtap="save">保存设置</button>
+  </view>
+</view>
+<view class="empty" wx:else><image src="/assets/pudding.png"/>正在读取相册…</view>

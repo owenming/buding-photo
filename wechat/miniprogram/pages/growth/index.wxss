@@ -1,0 +1,9 @@
+switch { transform: scale(.8); }
+.line { position: relative; margin-left: 19rpx; padding: 0 0 14rpx 44rpx; border-left: 3rpx dashed #ced4ab; }
+.pin { position: absolute; background: #7b9a60; border: 6rpx solid #fffaf0; width: 33rpx; height: 33rpx; left: -18rpx; top: 10rpx; border-radius: 50%; }
+.star { background: #f5be39; }
+.date { font-size: 34rpx; }
+.thumb { width: 157rpx; height: 175rpx; border-radius: 10rpx; }
+.flag { padding: 4rpx 13rpx; border-radius: 8rpx; background: #fff0bd; font-size: 23rpx; }
+.body { margin: 12rpx 0; white-space: pre-wrap; font-size: 31rpx; }
+.danger { margin-left: auto; font-size: 24rpx; }

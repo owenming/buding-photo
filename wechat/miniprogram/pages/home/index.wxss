@@ -1,0 +1,26 @@
+.heading { font-size: 72rpx; }
+.age { font-size: 32rpx; color: #517345; }
+.tag { padding: 2rpx 12rpx; border: 1px solid #dbd8bc; border-radius: 16rpx; font-size: 21rpx; color: #877954; }
+.mascot { width: 139rpx; height: 109rpx; transform: rotate(9deg); margin: 12rpx; }
+.cover { position: relative; margin: 59rpx 23rpx 26rpx; transform: rotate(-2.5deg); background: #fffefa; padding: 17rpx 17rpx 0; border-radius: 8rpx; box-shadow: 0 10rpx 24rpx #55371430, 0 2rpx 5rpx #5537141a; }
+.carousel { height: 43vh; min-height: 380rpx; max-height: 715rpx; background: #efe8d7; }
+.video { position: absolute; background: #fffdf2de; border-radius: 50%; width: 76rpx; height: 76rpx; left: calc(50% - 38rpx); top: calc(50% - 38rpx); }
+.photo { width: 100%; height: 100%; }
+.caption { height: 84rpx; padding: 0 99rpx 0 20rpx; font-size: 32rpx; }
+.date { color: #786f57; font-size: 26rpx; }
+.tape, .berry, .flower { position: absolute; pointer-events: none; }
+.tape { width: 216rpx; height: 50rpx; top: -24rpx; left: 31%; transform: rotate(-4deg); }
+.berry { width: 148rpx; height: 148rpx; top: -37rpx; left: -47rpx; transform: rotate(12deg); }
+.flower { width: 132rpx; height: 132rpx; bottom: -18rpx; right: -42rpx; transform: rotate(-14deg); }
+.dots { gap: 11rpx; height: 32rpx; }
+.dot { width: 11rpx; height: 11rpx; border-radius: 10rpx; background: #ded7c0; }
+.active { width: 30rpx; background: #608048; }
+.tools { gap: 24rpx; margin: 24rpx 0 0; }
+.tools .primary { min-height: 92rpx; padding: 0 45rpx; font-size: 38rpx; }
+.play { width: 48rpx; height: 48rpx; background: #fffdf4; border-radius: 50%; }
+.label { position: relative; overflow: visible; padding: 0 8rpx; }
+.marker { position: absolute; left: -7%; bottom: -5rpx; width: 114%; height: 46rpx; z-index: -1; opacity: .78; }
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16rpx; }
+.mini { background: #fff; padding: 7rpx; box-shadow: 0 4rpx 13rpx #51361225; transform: rotate(-2deg); }
+.mini:nth-child(even) { transform: rotate(2deg); }
+.mini image { width: 100%; height: 167rpx; }

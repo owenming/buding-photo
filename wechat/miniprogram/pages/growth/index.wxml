@@ -1,0 +1,30 @@
+<image class="paper" src="/assets/paper.jpg"/>
+<view class="sheet" wx:if="{{ready}}">
+  <view class="between">
+    <view class="heading">成长足迹</view>
+    <button class="secondary small" bindtap="add" wx:if="{{allowed}}"><image class="icon" src="/assets/pencil.png"/>写一笔</button>
+  </view>
+  <view class="between bar"><text class="sub">按记录日期排列</text>
+    <view class="row">只看大事件<switch color="#467336" checked="{{only}}" bindchange="filter"/></view>
+  </view>
+  <view class="line" wx:for="{{rows}}" wx:key="key" id="row-{{index}}">
+    <view class="pin {{item.event ? 'star' : ''}}"/>
+    <view class="row"><text class="hand date">{{item.date || '日期未知'}}</text><text class="sub">{{item.age}}</text></view>
+    <view class="card">
+      <view class="between">
+        <view class="grow">
+          <text wx:if="{{item.event}}" class="flag">大事件</text>
+          <view class="body">{{item.text}}</view>
+          <view class="sub">{{item.author}}</view>
+        </view>
+        <image wx:if="{{item.mediaId}}" class="thumb" src="{{item.thumb || '/assets/play.png'}}" mode="aspectFill" lazy-load bindtap="open" data-id="{{item.mediaId}}"/>
+      </view>
+      <button wx:if="{{item.event && item.removable}}" class="link danger" data-id="{{item.id}}" bindtap="remove">删除记录</button>
+    </view>
+  </view>
+  <view wx:if="{{!rows.length}}" class="empty"><image src="/assets/pudding.png"/>
+    <view>{{allowed ? '记录一个值得记住的第一次吧' : '请检查网盘连接'}}</view>
+    <button wx:if="{{!allowed}}" class="primary" bindtap="family">网盘设置</button>
+  </view>
+</view>
+<view class="empty" wx:else><image src="/assets/pudding.png"/>正在读取相册…</view>

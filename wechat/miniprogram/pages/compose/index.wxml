@@ -1,0 +1,19 @@
+<image class="paper" src="/assets/paper.jpg"/>
+<view class="sheet">
+  <view class="heading">{{event ? '记录大事件' : '添加回忆'}}</view>
+  <view class="card">
+    <block wx:if="{{event}}">
+      <textarea placeholder="今天发生了什么？" maxlength="500" value="{{text}}" bindinput="input" disabled="{{busy}}"/>
+      <view class="field between"><text>关联照片</text><picker range="{{choices}}" value="{{selected}}" bindchange="select" disabled="{{busy}}"><view class="cut">{{choices[selected]}}</view></picker></view>
+    </block>
+    <block wx:else>
+      <view class="grid">
+        <view wx:for="{{files}}" wx:key="path" class="preview"><image src="{{item.thumb || '/assets/play.png'}}" mode="aspectFill"/><text wx:if="{{item.video}}">视频</text></view>
+      </view>
+      <button class="secondary" bindtap="choose" disabled="{{busy}}"><image class="icon" src="/assets/image-plus.png"/>{{files.length ? '重新选择' : '选择照片或视频'}}</button>
+    </block>
+    <view class="field between"><text>记录日期</text><picker mode="date" value="{{date}}" end="{{end}}" bindchange="date" disabled="{{busy}}">{{date}} 〉</picker></view>
+  </view>
+  <view class="note">{{online && !event ? '选中的文件将直接上传至百度网盘的家庭相册。' : '仅保存在本机，清理小程序数据可能丢失记录。'}}{{event ? '' : '每次最多 9 项，单项最多 50 MB。文件可能包含拍摄位置，请保留原件。'}}</view>
+  <button class="primary" bindtap="submit" disabled="{{busy}}" loading="{{busy}}">{{busy ? '保存中 ' + progress : online && !event ? '上传到百度网盘' : '保存到本机'}}</button>
+</view>
