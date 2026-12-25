@@ -9,3 +9,6 @@ page { background: #181b17; color: #f7f4e7; }
 .loading image { position: absolute; opacity: .4; }
 .loading text, .loading button { position: relative; }
 .retry { flex: none; padding: 10rpx 0; color: #d2e7b9; font-size: 26rpx; }
+.actions { gap: 14rpx; }
+.actions button { padding: 0 8rpx; gap: 8rpx; font-size: 29rpx; white-space: nowrap; }
+.actions .icon { width: 36rpx; height: 36rpx; }

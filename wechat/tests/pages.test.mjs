@@ -187,9 +187,18 @@ test('scan flow, encrypted grant, direct media preview and disconnect', async ()
   const errorEvent={currentTarget:{dataset:{id:'42',source:preview}}}
   viewer.imageError(errorEvent)
   assert.match(viewer.data.previewSrc,/size=c850_u580/)
+  let resolveImage, shareMenus=0
+  wx.getImageInfo=()=>new Promise(resolve=>{resolveImage=resolve})
+  wx.showShareImageMenu=()=>{shareMenus++}
+  const pendingPhoto=viewer.sharePhoto()
   viewer.toggle()
   assert.equal(viewer.data.playing,true)
   viewer.next()
+  resolveImage({path:'wxfile://tmp/previous.jpg'})
+  await pendingPhoto
+  assert.equal(shareMenus,0)
+  delete wx.getImageInfo
+  delete wx.showShareImageMenu
   await tick()
   viewer.imageError(errorEvent)
   assert.match(viewer.data.previewSrc,/size=c1600_u1600/)
@@ -288,5 +297,83 @@ test('back from viewer keeps scroll and follows the last slide across album and 
     journal.events = oldEvents
     album.onUnload()
     growth.onUnload()
+  }
+})
+
+test('native app cards and Moments use only the packaged mascot and public route', () => {
+  const calls=[]
+  wx.showShareMenu=opts=>calls.push(opts.menus)
+  for (const page of [pages.home,pages.album,pages.growth]) {
+    page.onLoad()
+    assert.deepEqual(calls.pop(),['shareAppMessage','shareTimeline'])
+    assert.deepEqual(page.onShareTimeline(), {
+      title:'疯狂的布丁 · 一起收藏长大的每一天', imageUrl:'/assets/pudding.png', query:'from=timeline'
+    })
+  }
+  for (const page of [pages.home,pages.album,pages.growth,pages.viewer]) {
+    const card=page.onShareAppMessage({from:'menu',target:{dataset:{id:'private'}}})
+    assert.deepEqual(card,{title:'疯狂的布丁 · 一起收藏长大的每一天',imageUrl:'/assets/pudding.png',path:'/pages/home/index'})
+    assert.ok(existsSync(root+card.imageUrl))
+  }
+  for (const page of [pages.family,pages.compose]) {
+    assert.equal(page.onShareAppMessage,undefined)
+    assert.equal(page.onShareTimeline,undefined)
+  }
+  assert.equal(pages.viewer.onShareTimeline,undefined)
+})
+
+test('share only the selected image, cancel stale previews and handle native menu cancellation', async () => {
+  const viewer=pages.viewer
+  const savedData=viewer.data
+  const savedApis={previewImage:wx.previewImage,showShareImageMenu:wx.showShareImageMenu,getImageInfo:wx.getImageInfo}
+  const menus=[], previews=[]
+  const url='https://thumbnail0.baidupcs.com/thumb?sign=private'
+  try {
+    viewer.data={...savedData,photos:[{id:'id-1',src:'wxfile://tmp/original.jpg',video:false}],
+      position:0,index:0,failed:false,playing:true,previewSrc:url}
+    wx.showShareImageMenu=opts=>menus.push(opts)
+    wx.previewImage=opts=>previews.push(opts)
+    await viewer.sharePhoto()
+    assert.equal(viewer.data.playing,false)
+    const original=menus.pop()
+    assert.equal(original.path,'wxfile://tmp/original.jpg')
+    assert.equal(original.needShowEntrance,false)
+    assert.equal(original.entrancePath,'/pages/home/index')
+    original.fail({errMsg:'showShareImageMenu:fail cancel'})
+    assert.equal(previews.length,0)
+
+    viewer.data.photos[0].src=''
+    wx.getImageInfo=async ({src})=>({path:src===url?'wxfile://tmp/preview.jpg':''})
+    await viewer.sharePhoto()
+    const preview=menus.pop()
+    assert.equal(preview.path,'wxfile://tmp/preview.jpg')
+    assert.ok(!JSON.stringify(preview).includes('private'))
+    let finish
+    wx.getImageInfo=()=>new Promise(resolve=>{finish=resolve})
+    const pending=viewer.sharePhoto()
+    assert.equal(viewer.data.sharing,true)
+    await viewer.sharePhoto()
+    viewer.onHide()
+    finish({path:'wxfile://tmp/stale.jpg'})
+    await pending
+    assert.equal(menus.length,0)
+    assert.equal(viewer.data.sharing,false)
+
+    wx.getImageInfo=async ()=>({path:url})
+    await viewer.sharePhoto()
+    assert.equal(menus.length,0)
+    assert.equal(previews.pop().showmenu,true)
+    viewer.data.photos[0].video=true
+    await viewer.sharePhoto()
+    assert.equal(menus.length,0)
+    assert.equal(previews.length,0)
+    viewer.data.photos[0].video=false
+    viewer.data.photos[0].src='wxfile://store/local.jpg'
+    delete wx.showShareImageMenu
+    await viewer.sharePhoto()
+    assert.deepEqual(previews.pop().urls,['wxfile://store/local.jpg'])
+  } finally {
+    viewer.data=savedData
+    Object.assign(wx,savedApis)
   }
 })

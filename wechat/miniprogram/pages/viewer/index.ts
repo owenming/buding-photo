@@ -1,10 +1,12 @@
 import { photoPreview } from '../../lib/drive'
+import { journalShare, shareImage } from '../../lib/share'
 import type { Media } from '../../lib/model'
 import { current, favorite, isDirect, original, removeLocal } from '../../lib/store'
 import { confirm, message, playlist, report, viewed } from '../../lib/ui'
 
 let timer = 0
 let requestId = 0
+let shareId = 0
 let items: Media[] = []
 
 // Keep only the current item and its two neighbors in the WeChat rendering layer.
@@ -22,9 +24,10 @@ function previewFor(item: Media) {
 }
 
 Page({
+  onShareAppMessage: journalShare.onShareAppMessage,
   data: {
     photos: [] as Media[], total: 0, position: 0, index: 0, playing: false,
-    removable: false, saving: false, failed: false, previewSrc: '', retryOriginal: false
+    removable: false, saving: false, sharing: false, failed: false, previewSrc: '', retryOriginal: false
   },
   onLoad(options) {
     items = playlist().map(p => ({...p}))
@@ -82,8 +85,8 @@ Page({
       else if (this.data.playing) { clearTimeout(timer); this.fetchOriginal(false) }
     }
   },
-  onHide() { this.stop() },
-  onUnload() { requestId++; clearTimeout(timer); items = [] },
+  onHide() { shareId++; this.setData({sharing: false}); this.stop() },
+  onUnload() { shareId++; requestId++; clearTimeout(timer); items = [] },
   stop() {
     clearTimeout(timer)
     if (this.data.photos[this.data.index]?.video) wx.createVideoContext('movie').pause()
@@ -112,10 +115,11 @@ Page({
     if (index === old) return
     clearTimeout(timer)
     requestId++
+    shareId++
     const step = (old + 1) % 3 === index ? 1 : -1
     const position = items.length <= 3 ? index : (this.data.position + step + items.length) % items.length
     viewed(items[position].id, position)
-    this.setData({index, position, photos: windowOf(position, index), previewSrc: previewFor(items[position]), retryOriginal: false, failed: false}, () => this.prepare())
+    this.setData({index, position, photos: windowOf(position, index), previewSrc: previewFor(items[position]), sharing: false, retryOriginal: false, failed: false}, () => this.prepare())
   },
   slide(e: WechatMiniprogram.SwiperChange) { this.show(e.detail.current) },
   failed() { this.stop(); this.setData({failed: true}) },
@@ -125,6 +129,21 @@ Page({
     const src = photo.src || this.data.previewSrc
     if (!src) return
     wx.previewImage({ urls: [src], current: src, fail: () => message('图片打开失败') })
+  },
+  async sharePhoto() {
+    const {photos, index, previewSrc, sharing, failed} = this.data
+    const photo = photos[index]
+    if (sharing || failed || !photo || photo.video || !(photo.src || previewSrc)) return
+    this.stop()
+    const id = ++shareId
+    this.setData({sharing: true})
+    try {
+      await shareImage(photo.src || previewSrc, () => id === shareId)
+    } catch {
+      if (id === shareId) message('暂时无法分享这张照片')
+    } finally {
+      if (id === shareId) this.setData({sharing: false})
+    }
   },
   async like() {
     const {position, saving} = this.data

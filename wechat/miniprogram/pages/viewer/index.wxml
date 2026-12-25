@@ -24,6 +24,10 @@
     </view>
     <view class="actions">
       <button class="light" bindtap="like" disabled="{{saving}}"><image class="icon" src="/assets/heart{{photos[index].liked ? '-on' : ''}}.png"/>{{photos[index].liked ? '已收藏' : '收藏'}}</button>
+      <button wx:if="{{!photos[index].video}}" class="light" bindtap="sharePhoto" loading="{{sharing}}"
+        disabled="{{sharing || failed || (!photos[index].src && !previewSrc)}}">
+        <image wx:if="{{!sharing}}" class="icon" src="/assets/forward.png"/>{{sharing ? '准备中' : photos[index].src ? '分享照片' : '分享预览'}}
+      </button>
       <button class="secondary" bindtap="toggle"><image class="icon" src="/assets/{{playing ? 'pause' : 'play'}}.png"/>{{playing ? '暂停' : '播放回忆'}}</button>
     </view>
   </view>

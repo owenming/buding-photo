@@ -41,5 +41,6 @@
     <button wx:if="{{allowed}}" class="primary" bindtap="add">添加照片或视频</button>
     <button wx:if="{{online || !allowed}}" class="secondary" bindtap="family">网盘设置</button>
   </view>
+  <button class="link center share-app" open-type="share"><image class="icon" src="/assets/forward.png"/>分享小程序</button>
 </view>
 <view class="empty" wx:else><image src="/assets/pudding.png"/>正在读取相册…</view>

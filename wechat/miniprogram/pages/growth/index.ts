@@ -1,3 +1,4 @@
+import { journalShare, showJournalMenu } from '../../lib/share'
 import { ageLabel, canRead, byDate, type Journal } from '../../lib/model'
 import { current, removeEvent } from '../../lib/store'
 import { compose, confirm, family, load, report, restorePosition, view, type Tap, type ViewPosition } from '../../lib/ui'
@@ -16,6 +17,8 @@ function timeline(j: Journal, eventsOnly: boolean) {
 }
 
 Page({
+  ...journalShare,
+  onLoad() { showJournalMenu() },
   data: { rows: [] as ReturnType<typeof timeline>, limit: 30, only: false, allowed: false, ready: false },
   onShow() { this.reload() },
   onPageScroll(e: {scrollTop: number}) { scrollTop = e.scrollTop },

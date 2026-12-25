@@ -1,3 +1,4 @@
+import { journalShare, showJournalMenu } from '../../lib/share'
 import { ageLabel, canRead, today, type Media } from '../../lib/model'
 import { album, compose, family, growth, load, view, type Tap, type ViewPosition } from '../../lib/ui'
 import { current, isDirect } from '../../lib/store'
@@ -5,6 +6,8 @@ import { current, isDirect } from '../../lib/store'
 let returning: ViewPosition | undefined
 
 Page({
+  ...journalShare,
+  onLoad() { showJournalMenu() },
   data: {
     baby: '', age: '', covers: [] as Media[], strip: [] as Media[],
     index: 0, total: 0, demo: false, online: false, allowed: false, ready: false, memory: false

@@ -6,6 +6,7 @@ Page({
   data: { event: false, date: today(), end: today(), text: '', busy: false, online: false,
     files: [] as Selection[], choices: ['不关联照片'], selected: 0, progress: '' },
   onLoad(options) {
+    wx.hideShareMenu()
     const j = current()
     if (!canRead(j) || j.demo) { wx.navigateBack(); return }
     const event = options.kind === 'event'

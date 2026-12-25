@@ -1,3 +1,4 @@
+import { journalShare, showJournalMenu } from '../../lib/share'
 import { groups, canRead, type Media } from '../../lib/model'
 import { current, isDirect } from '../../lib/store'
 import { compose, family, load, restorePosition, view, type Tap, type ViewPosition } from '../../lib/ui'
@@ -6,6 +7,8 @@ let returning: ViewPosition | undefined
 let scrollTop = 0
 
 Page({
+  ...journalShare,
+  onLoad() { showJournalMenu() },
   data: {
     online: false, allowed: false, ready: false, filters: ['全部', '照片', '视频', '收藏'],
     filter: 0, count: 0, limit: 60, months: [] as ReturnType<typeof groups>
